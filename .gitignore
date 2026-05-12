@@ -1,0 +1,69 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .gitignore — PetroRwanda FSMS
+# Tells Git which files to exclude from version control.
+# Rule: never commit build artifacts, IDE configs, or sensitive data.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Maven build output — generated on every build, should not be tracked
+target/
+*.jar
+*.war
+*.class
+
+# SQLite database files — contain real data, never commit to Git
+*.db
+*.sqlite
+
+# Maven wrapper (if present)
+.mvn/
+mvn/
+
+# ── IDE-specific files ───────────────────────────────────────────────────────
+
+# NetBeans (instructor's preferred IDE)
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# VS Code
+.vscode/
+
+# ── OS-generated files ───────────────────────────────────────────────────────
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Docker ───────────────────────────────────────────────────────────────────
+# docker-compose.override.yml contains local dev overrides — not for Git
+docker-compose.override.yml

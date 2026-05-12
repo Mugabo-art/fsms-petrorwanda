@@ -1,0 +1,49 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.yml — PetroRwanda FSMS Container Orchestration
+#
+# Usage:
+#   docker-compose up --build      → Build image and start container
+#   docker-compose up -d           → Run in background (detached mode)
+#   docker-compose logs -f         → Stream application logs
+#   docker-compose down            → Stop and remove containers
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  fsms:
+    # Build from the local Dockerfile
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Container name for easy reference in Docker CLI
+    container_name: petrorwanda-fsms
+
+    # Map host port 8080 to container port 8080
+    ports:
+      - "8080:8080"
+
+    # Environment variables — override defaults without rebuilding the image
+    environment:
+      - JAVA_OPTS=-Djava.awt.headless=true
+      - DB_PATH=/app/data/fsms.db
+
+    # Mount a host volume so the SQLite database persists between container restarts
+    volumes:
+      - fsms-data:/app/data
+
+    # Restart automatically unless explicitly stopped
+    restart: unless-stopped
+
+    # Resource limits — prevents the container consuming excessive host memory
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+# Named volume for persistent database storage
+volumes:
+  fsms-data:
+    driver: local
