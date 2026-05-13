@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MapPin, Plus, Pencil, User, Package } from "lucide-react";
+import { MapPin, Plus, User } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 
@@ -19,20 +19,17 @@ export const Route = createFileRoute("/stations")({
 function Stations() {
   const [open, setOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
-  const [suppliers, setSuppliers] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [empRes, supRes, sumRes] = await Promise.all([
+        const [empRes, sumRes] = await Promise.all([
           api.get("/stations/employees"),
-          api.get("/stations/suppliers"),
           api.get("/stations/summary"),
         ]);
         setEmployees(empRes.data);
-        setSuppliers(supRes.data);
         setSummary(sumRes.data);
       } catch (error) {
         console.error("Failed to fetch station data:", error);
@@ -127,33 +124,7 @@ function Stations() {
           )}
         </div>
 
-        {/* Suppliers */}
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Registered Suppliers</h2>
-          {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {suppliers.map((sup) => (
-                <Card key={sup.id} className="glass-card group transition hover:-translate-y-0.5 hover:shadow-lg">
-                  <CardContent className="p-5">
-                    <div className="flex items-start justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-accent shadow-md">
-                        <Package className="h-5 w-5 text-accent-foreground" />
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 transition group-hover:opacity-100">
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold">{sup.companyName}</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">{sup.contactPerson} · {sup.phone}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{sup.fuelTypes}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+
 
       </main>
     </>

@@ -29,18 +29,24 @@ function levelStatus(c: number, m: number, cap: number) {
 function FuelStock() {
   const [open, setOpen] = useState(false);
   const [fuels, setFuels] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Form state
   const [selectedFuelId, setSelectedFuelId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [selectedSupplier, setSelectedSupplier] = useState("");
 
   const fetchFuels = async () => {
     try {
-      const res = await api.get('/fuels');
-      setFuels(res.data);
+      const [fuelsRes, suppliersRes] = await Promise.all([
+        api.get('/fuels'),
+        api.get('/stations/suppliers')
+      ]);
+      setFuels(fuelsRes.data);
+      setSuppliers(suppliersRes.data);
     } catch (error) {
-      console.error("Error fetching fuels:", error);
+      console.error("Error fetching data:", error);
       toast.error("Failed to load fuel stock");
     } finally {
       setLoading(false);
@@ -69,6 +75,7 @@ function FuelStock() {
       setOpen(false);
       setQuantity("");
       setSelectedFuelId("");
+      setSelectedSupplier("");
       fetchFuels(); // Refresh data
     } catch (error) {
       console.error("Error updating stock:", error);
@@ -122,12 +129,17 @@ function FuelStock() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>Station</Label>
-                  <Input placeholder="Select station" />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Supplier</Label>
-                  <Input placeholder="Supplier name" />
+                  <Label>Supplier (optional)</Label>
+                  <select
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    value={selectedSupplier}
+                    onChange={(e) => setSelectedSupplier(e.target.value)}
+                  >
+                    <option value="">Select supplier...</option>
+                    {suppliers.map(s => (
+                      <option key={s.id} value={s.id}>{s.companyName}</option>
+                    ))}
+                  </select>
                 </div>
                 <SheetFooter>
                   <Button type="submit" className="gradient-accent text-accent-foreground">Save Delivery</Button>

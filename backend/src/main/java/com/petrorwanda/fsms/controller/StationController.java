@@ -41,6 +41,12 @@ public class StationController {
         return supplierService.getAllSuppliers();
     }
 
+    /** Adds a new supplier. */
+    @PostMapping("/suppliers")
+    public ResponseEntity<Boolean> addSupplier(@RequestBody Supplier supplier) {
+        return ResponseEntity.ok(supplierService.addSupplier(supplier));
+    }
+
     /** Returns a summary of station operational data. */
     @GetMapping("/summary")
     public ResponseEntity<Map<String, Object>> getSummary() {

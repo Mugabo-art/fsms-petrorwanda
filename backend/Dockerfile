@@ -39,10 +39,10 @@ WORKDIR /app
 RUN addgroup -S fsmsgroup && adduser -S fsmsuser -G fsmsgroup
 
 # Copy only the compiled JAR from the build stage
-COPY --from=builder /build/target/fsms.jar /app/fsms.jar
+COPY --from=builder /build/target/fsms-1.0.0.jar /app/fsms.jar
 
-# Give the non-root user ownership of the app directory
-RUN chown -R fsmsuser:fsmsgroup /app
+# Create data directory for SQLite volume mount
+RUN mkdir -p /app/data && chown -R fsmsuser:fsmsgroup /app
 
 # Switch to non-root user
 USER fsmsuser

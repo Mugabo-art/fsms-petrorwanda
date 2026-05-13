@@ -27,20 +27,6 @@ const fuelMix = [
 ];
 const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"];
 
-const transactions = [
-  { id: "TX-10293", station: "Kigali Central", fuel: "Petrol", qty: "120 L", amount: "RWF 192,000", time: "10:42" },
-  { id: "TX-10292", station: "Nyarutarama", fuel: "Diesel", qty: "240 L", amount: "RWF 360,000", time: "10:18" },
-  { id: "TX-10291", station: "Musanze", fuel: "Petrol", qty: "60 L", amount: "RWF 96,000", time: "09:55" },
-  { id: "TX-10290", station: "Huye", fuel: "Kerosene", qty: "30 L", amount: "RWF 39,000", time: "09:31" },
-  { id: "TX-10289", station: "Rubavu", fuel: "Diesel", qty: "180 L", amount: "RWF 270,000", time: "09:02" },
-];
-
-const alerts = [
-  { station: "Rubavu", fuel: "Petrol", level: 12, threshold: 20 },
-  { station: "Huye", fuel: "Kerosene", level: 8, threshold: 25 },
-  { station: "Musanze", fuel: "Diesel", level: 18, threshold: 20 },
-];
-
 function KpiCard({ icon: Icon, label, value, change, up }: { icon: any; label: string; value: string; change: string; up?: boolean }) {
   return (
     <Card className="glass-card overflow-hidden">
@@ -194,7 +180,7 @@ function Dashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(recentTransactions.length > 0 ? recentTransactions : transactions).map(t => (
+                    {recentTransactions.map(t => (
                       <tr key={t.id} className="border-b border-border/60 transition hover:bg-muted/30">
                         <td className="px-6 py-3 font-mono text-xs">{t.id}</td>
                         <td className="px-6 py-3">{t.station}</td>
@@ -216,10 +202,12 @@ function Dashboard() {
                 <AlertTriangle className="h-4 w-4 text-destructive" />
                 <CardTitle>Low Stock Alerts</CardTitle>
               </div>
-              <StatusBadge status="critical">{(dynamicAlerts.length > 0 ? dynamicAlerts : alerts).length}</StatusBadge>
+              <StatusBadge status="critical">{dynamicAlerts.length}</StatusBadge>
             </CardHeader>
             <CardContent className="space-y-3">
-              {(dynamicAlerts.length > 0 ? dynamicAlerts : alerts).map((a, i) => {
+              {dynamicAlerts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No low-stock alerts.</p>
+              ) : dynamicAlerts.map((a, i) => {
                 const pct = Math.round((a.level / a.threshold) * 100);
                 return (
                   <div key={i} className="rounded-xl border border-destructive/30 bg-destructive/5 p-3">

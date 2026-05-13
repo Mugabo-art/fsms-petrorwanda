@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Fuel, Receipt, Building2, FileBarChart, Flame, LogOut, User as UserIcon, Settings } from "lucide-react";
+import { LayoutDashboard, Fuel, Receipt, Building2, FileBarChart, Flame, LogOut, User as UserIcon, Settings, Truck } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -30,6 +30,7 @@ const allItems = [
   { title: "Fuel Stock", url: "/fuel-stock", icon: Fuel, roles: ["MANAGER", "EMPLOYEE"] },
   { title: "Sales & Transactions", url: "/sales", icon: Receipt, roles: ["MANAGER", "EMPLOYEE"] },
   { title: "Station Management", url: "/stations", icon: Building2, roles: ["MANAGER"] },
+  { title: "Suppliers", url: "/suppliers", icon: Truck, roles: ["MANAGER"] },
   { title: "Reports", url: "/reports", icon: FileBarChart, roles: ["MANAGER"] },
 ];
 

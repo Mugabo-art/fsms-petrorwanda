@@ -41,7 +41,8 @@ public final class DatabaseManager {
      * Establishes the SQLite connection and initialises the schema.
      */
     private DatabaseManager() {
-        String dbPath = System.getProperty("db.path", DEFAULT_DB_PATH);
+        String envPath = System.getenv("DB_PATH");
+        String dbPath = System.getProperty("db.path", envPath != null ? envPath : DEFAULT_DB_PATH);
         String jdbcUrl = "jdbc:sqlite:" + dbPath;
 
         try {
