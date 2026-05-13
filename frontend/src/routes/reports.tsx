@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { Topbar } from "@/components/topbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,27 +18,28 @@ export const Route = createFileRoute("/reports")({
   component: Reports,
 });
 
-const sample = [
-  { name: "Kigali Central", value: 42 },
-  { name: "Nyarutarama", value: 35 },
-  { name: "Musanze", value: 28 },
-  { name: "Huye", value: 18 },
-  { name: "Rubavu", value: 31 },
-  { name: "Muhanga", value: 22 },
-];
-
-const rows = sample.map((r, i) => ({
-  id: i + 1,
-  station: r.name,
-  txns: 120 + i * 14,
-  litres: 8200 + i * 320,
-  revenue: r.value * 1_000_000,
-}));
-
 function Reports() {
   const [from, setFrom] = useState<Date | undefined>(new Date(2026, 4, 1));
   const [to, setTo] = useState<Date | undefined>(new Date(2026, 4, 12));
   const [type, setType] = useState("sales");
+  const [sales, setSales] = useState<any[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    api.get("/sales")
+      .then((res) => setSales(res.data))
+      .catch(() => toast.error("Failed to load sales data"))
+      .finally(() => setLoadingData(false));
+  }, []);
+
+  // Aggregate sales by fuel name for the chart
+  const chartData = Object.values(
+    sales.reduce((acc: any, s: any) => {
+      if (!acc[s.fuelName]) acc[s.fuelName] = { name: s.fuelName, value: 0 };
+      acc[s.fuelName].value += s.totalAmount / 1_000_000;
+      return acc;
+    }, {})
+  ) as { name: string; value: number }[];
 
   const handleCsvExport = async () => {
     try {
@@ -63,8 +64,25 @@ function Reports() {
   };
 
   const handlePdfExport = async () => {
-    // For now, show a message that PDF export is not implemented
-    toast.info("PDF export coming soon");
+    try {
+      const response = await api.get("/reports/sales/pdf", {
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "sales_report.pdf");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("PDF report downloaded successfully");
+    } catch (error) {
+      console.error("Failed to download PDF:", error);
+      toast.error("Failed to download PDF report");
+    }
   };
 
   return (
@@ -128,20 +146,28 @@ function Reports() {
                   <thead>
                     <tr className="border-y border-border bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
                       <th className="px-6 py-2 font-medium">#</th>
-                      <th className="px-6 py-2 font-medium">Station</th>
-                      <th className="px-6 py-2 font-medium text-right">Txns</th>
+                      <th className="px-6 py-2 font-medium">Fuel</th>
+                      <th className="px-6 py-2 font-medium">Employee</th>
                       <th className="px-6 py-2 font-medium text-right">Litres</th>
                       <th className="px-6 py-2 font-medium text-right">Revenue</th>
+                      <th className="px-6 py-2 font-medium">Payment</th>
+                      <th className="px-6 py-2 font-medium">Date</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((r) => (
+                    {loadingData ? (
+                      <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">Loading…</td></tr>
+                    ) : sales.length === 0 ? (
+                      <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">No sales recorded yet.</td></tr>
+                    ) : sales.slice(0, 10).map((r, i) => (
                       <tr key={r.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
-                        <td className="px-6 py-3 text-muted-foreground">{r.id}</td>
-                        <td className="px-6 py-3 font-medium">{r.station}</td>
-                        <td className="px-6 py-3 text-right tabular-nums">{r.txns}</td>
-                        <td className="px-6 py-3 text-right tabular-nums">{r.litres.toLocaleString()}</td>
-                        <td className="px-6 py-3 text-right font-semibold tabular-nums">RWF {r.revenue.toLocaleString()}</td>
+                        <td className="px-6 py-3 text-muted-foreground">{i + 1}</td>
+                        <td className="px-6 py-3 font-medium">{r.fuelName}</td>
+                        <td className="px-6 py-3">{r.employeeName}</td>
+                        <td className="px-6 py-3 text-right tabular-nums">{r.quantityLiters}</td>
+                        <td className="px-6 py-3 text-right font-semibold tabular-nums">RWF {r.totalAmount.toLocaleString()}</td>
+                        <td className="px-6 py-3">{r.paymentMethod}</td>
+                        <td className="px-6 py-3 text-muted-foreground">{r.saleDate}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -157,11 +183,11 @@ function Reports() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={320}>
-                <BarChart data={sample} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} angle={-25} textAnchor="end" height={60} />
-                  <YAxis stroke="var(--muted-foreground)" fontSize={12} />
-                  <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12 }} />
+                  <YAxis stroke="var(--muted-foreground)" fontSize={12} tickFormatter={(v) => `${v.toFixed(1)}M`} />
+                  <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12 }} formatter={(v: number) => `RWF ${v.toFixed(2)}M`} />
                   <Bar dataKey="value" fill="var(--chart-2)" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

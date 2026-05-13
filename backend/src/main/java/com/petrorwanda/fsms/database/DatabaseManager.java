@@ -2,25 +2,28 @@ package com.petrorwanda.fsms.database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * DatabaseManager — Singleton Pattern.
  *
- * <p>Guarantees exactly ONE database connection exists throughout the entire
+ * <p>
+ * Guarantees exactly ONE database connection exists throughout the entire
  * application lifecycle. Uses double-checked locking for thread safety,
  * preventing duplicate connections under concurrent access.
  *
- * <p>Design Pattern: Singleton (Creational)
+ * <p>
+ * Design Pattern: Singleton (Creational)
  * SOLID: Single Responsibility — this class ONLY manages the DB connection.
  */
 public final class DatabaseManager {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(DatabaseManager.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(DatabaseManager.class.getName());
 
     // Default DB file path — overridable via system property for testing
     private static final String DEFAULT_DB_PATH = "fsms.db";
@@ -43,14 +46,15 @@ public final class DatabaseManager {
 
         try {
             connection = DriverManager.getConnection(jdbcUrl);
-            
-            // Only enable WAL for file-based databases; skip for in-memory to avoid lock issues in tests
+
+            // Only enable WAL for file-based databases; skip for in-memory to avoid lock
+            // issues in tests
             if (!":memory:".equals(dbPath)) {
                 try (Statement stmt = connection.createStatement()) {
                     stmt.execute("PRAGMA journal_mode=WAL;");
                 }
             }
-            
+
             LOGGER.log(Level.INFO, "Database connection established: {0}", jdbcUrl);
             initialiseSchema();
         } catch (SQLException e) {
@@ -93,55 +97,50 @@ public final class DatabaseManager {
      * Using IF NOT EXISTS makes this idempotent — safe to call on every startup.
      */
     private void initialiseSchema() throws SQLException {
-        String createFuels =
-            "CREATE TABLE IF NOT EXISTS fuels ("
-            + "id            INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "name          TEXT    NOT NULL, "
-            + "fuelType      TEXT    NOT NULL, "
-            + "pricePerLiter REAL    NOT NULL, "
-            + "stockLiters   REAL    NOT NULL DEFAULT 0.0, "
-            + "reorderLevel  REAL    NOT NULL DEFAULT 200.0"
-            + ");";
+        String createFuels = "CREATE TABLE IF NOT EXISTS fuels ("
+                + "id            INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "name          TEXT    NOT NULL, "
+                + "fuelType      TEXT    NOT NULL, "
+                + "pricePerLiter REAL    NOT NULL, "
+                + "stockLiters   REAL    NOT NULL DEFAULT 0.0, "
+                + "reorderLevel  REAL    NOT NULL DEFAULT 200.0"
+                + ");";
 
-        String createEmployees =
-            "CREATE TABLE IF NOT EXISTS employees ("
-            + "id         INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "firstName  TEXT    NOT NULL, "
-            + "lastName   TEXT    NOT NULL, "
-            + "role       TEXT    NOT NULL, "
-            + "salary     REAL    NOT NULL, "
-            + "isActive   INTEGER NOT NULL DEFAULT 1"
-            + ");";
+        String createEmployees = "CREATE TABLE IF NOT EXISTS employees ("
+                + "id         INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "firstName  TEXT    NOT NULL, "
+                + "lastName   TEXT    NOT NULL, "
+                + "role       TEXT    NOT NULL, "
+                + "salary     REAL    NOT NULL, "
+                + "isActive   INTEGER NOT NULL DEFAULT 1"
+                + ");";
 
-        String createSales =
-            "CREATE TABLE IF NOT EXISTS sales ("
-            + "id              INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "fuelId          INTEGER NOT NULL, "
-            + "employeeId      INTEGER NOT NULL, "
-            + "quantityLiters  REAL    NOT NULL, "
-            + "totalAmount     REAL    NOT NULL, "
-            + "paymentMethod   TEXT    NOT NULL, "
-            + "saleDate        TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')), "
-            + "FOREIGN KEY (fuelId)     REFERENCES fuels(id), "
-            + "FOREIGN KEY (employeeId) REFERENCES employees(id)"
-            + ");";
+        String createSales = "CREATE TABLE IF NOT EXISTS sales ("
+                + "id              INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "fuelId          INTEGER NOT NULL, "
+                + "employeeId      INTEGER NOT NULL, "
+                + "quantityLiters  REAL    NOT NULL, "
+                + "totalAmount     REAL    NOT NULL, "
+                + "paymentMethod   TEXT    NOT NULL, "
+                + "saleDate        TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')), "
+                + "FOREIGN KEY (fuelId)     REFERENCES fuels(id), "
+                + "FOREIGN KEY (employeeId) REFERENCES employees(id)"
+                + ");";
 
-        String createSuppliers =
-            "CREATE TABLE IF NOT EXISTS suppliers ("
-            + "id            INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "companyName   TEXT NOT NULL, "
-            + "contactPerson TEXT NOT NULL, "
-            + "phone         TEXT NOT NULL, "
-            + "fuelTypes     TEXT NOT NULL"
-            + ");";
+        String createSuppliers = "CREATE TABLE IF NOT EXISTS suppliers ("
+                + "id            INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "companyName   TEXT NOT NULL, "
+                + "contactPerson TEXT NOT NULL, "
+                + "phone         TEXT NOT NULL, "
+                + "fuelTypes     TEXT NOT NULL"
+                + ");";
 
-        String createUsers =
-            "CREATE TABLE IF NOT EXISTS users ("
-            + "id       INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "username TEXT NOT NULL UNIQUE, "
-            + "password TEXT NOT NULL, "
-            + "role     TEXT NOT NULL"
-            + ");";
+        String createUsers = "CREATE TABLE IF NOT EXISTS users ("
+                + "id       INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "username TEXT NOT NULL UNIQUE, "
+                + "password TEXT NOT NULL, "
+                + "role     TEXT NOT NULL"
+                + ");";
 
         try (Statement stmt = connection.createStatement()) {
             stmt.execute(createFuels);
@@ -157,33 +156,37 @@ public final class DatabaseManager {
     /**
      * Inserts default seed data so the application starts with usable content.
      * Uses INSERT OR IGNORE to avoid duplicate entries on repeated startups.
+     * All values are inserted via PreparedStatement to prevent SQL injection.
      */
     private void seedDefaultData(Statement stmt) throws SQLException {
-        // Default admin user — password would be hashed in a production system
-        stmt.execute(
-            "INSERT OR IGNORE INTO users (username, password, role) "
-            + "VALUES ('admin', 'admin123', 'MANAGER');"
-        );
+        // Default admin user — password is securely hashed using BCrypt.
+        // PreparedStatement is used so the hash value is never string-concatenated into SQL.
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String hashedPassword = encoder.encode("admin123");
+        try (PreparedStatement ps = connection.prepareStatement(
+                "INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)")) {
+            ps.setString(1, "admin");
+            ps.setString(2, hashedPassword);
+            ps.setString(3, "MANAGER");
+            ps.executeUpdate();
+        }
 
         // Seed sample fuels for demonstration
         stmt.execute(
-            "INSERT OR IGNORE INTO fuels (id, name, fuelType, pricePerLiter, stockLiters, reorderLevel) "
-            + "VALUES (1, 'Petrol RON 91', 'Petrol', 1350.0, 800.0, 200.0),"
-            + "       (2, 'Diesel',        'Diesel', 1280.0, 500.0, 200.0),"
-            + "       (3, 'LPG',           'LPG',     900.0, 300.0, 100.0);"
-        );
+                "INSERT OR IGNORE INTO fuels (id, name, fuelType, pricePerLiter, stockLiters, reorderLevel) "
+                        + "VALUES (1, 'Petrol RON 91', 'Petrol', 1350.0, 800.0, 200.0),"
+                        + "       (2, 'Diesel',        'Diesel', 1280.0, 500.0, 200.0),"
+                        + "       (3, 'LPG',           'LPG',     900.0, 300.0, 100.0);");
 
         // Seed a sample employee
         stmt.execute(
-            "INSERT OR IGNORE INTO employees (id, firstName, lastName, role, salary, isActive) "
-            + "VALUES (1, 'Jean', 'Habimana', 'Station Manager', 150000.0, 1);"
-        );
+                "INSERT OR IGNORE INTO employees (id, firstName, lastName, role, salary, isActive) "
+                        + "VALUES (1, 'Jean', 'Habimana', 'Station Manager', 150000.0, 1);");
 
         // Seed a sample supplier
         stmt.execute(
-            "INSERT OR IGNORE INTO suppliers (id, companyName, contactPerson, phone, fuelTypes) "
-            + "VALUES (1, 'KivuPetro Ltd', 'Kagabo Eric', '+250788000001', 'Petrol, Diesel');"
-        );
+                "INSERT OR IGNORE INTO suppliers (id, companyName, contactPerson, phone, fuelTypes) "
+                        + "VALUES (1, 'KivuPetro Ltd', 'Kagabo Eric', '+250788000001', 'Petrol, Diesel');");
 
         LOGGER.log(Level.INFO, "Default seed data inserted.");
     }

@@ -1,8 +1,11 @@
 package com.petrorwanda.fsms.service;
 
 import com.petrorwanda.fsms.model.Fuel;
+import com.petrorwanda.fsms.observer.DashboardObserver;
+import com.petrorwanda.fsms.observer.ManagerAlertObserver;
 import com.petrorwanda.fsms.observer.StockObserver;
 import com.petrorwanda.fsms.observer.StockSubject;
+import com.petrorwanda.fsms.observer.SupplierOrderObserver;
 import com.petrorwanda.fsms.repository.FuelRepository;
 
 import java.util.ArrayList;
@@ -31,6 +34,13 @@ public class FuelService implements StockSubject {
 
     public FuelService(FuelRepository fuelRepository) {
         this.fuelRepository = fuelRepository;
+
+        // Register all three concrete observers at startup.
+        // FuelService only knows about the StockObserver interface —
+        // this is the Open/Closed principle in action.
+        registerObserver(new ManagerAlertObserver());
+        registerObserver(new SupplierOrderObserver());
+        registerObserver(new DashboardObserver());
     }
 
     // ── Observer Pattern Methods ─────────────────────────────────────────────
