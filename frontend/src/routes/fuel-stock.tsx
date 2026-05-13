@@ -156,7 +156,8 @@ function FuelStock() {
                   ) : fuels.length === 0 ? (
                     <tr><td colSpan={5} className="p-4 text-center">No fuels configured in the system.</td></tr>
                   ) : fuels.map((s) => {
-                    const l = levelStatus(s.stockLiters, s.minimumThresholdLiters, s.tankCapacityLiters);
+                    const mockCapacity = Math.max(5000, s.stockLiters * 1.5);
+                    const l = levelStatus(s.stockLiters, s.reorderLevel, mockCapacity);
                     return (
                       <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
                         <td className="px-6 py-4">
@@ -166,7 +167,7 @@ function FuelStock() {
                           </div>
                         </td>
                         <td className="px-6 py-4 font-mono">{s.stockLiters.toLocaleString()} L</td>
-                        <td className="px-6 py-4 text-muted-foreground">{s.minimumThresholdLiters.toLocaleString()} L</td>
+                        <td className="px-6 py-4 text-muted-foreground">{s.reorderLevel.toLocaleString()} L</td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">

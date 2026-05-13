@@ -3,10 +3,14 @@ import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
+  useNavigate,
   HeadContent,
   Scripts,
   Link,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useAuth } from "@/lib/auth";
 
 import appCss from "../styles.css?url";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -71,12 +75,23 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isPublicPage = pathname === "/" || pathname === "/login";
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isAuthenticated && !isPublicPage) {
+      navigate({ to: "/login" });
+    }
+  }, [isAuthenticated, isPublicPage, navigate]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SidebarProvider>
           <div className="flex min-h-screen w-full bg-background">
-            <AppSidebar />
+            {isAuthenticated && !isPublicPage && <AppSidebar />}
             <div className="flex min-w-0 flex-1 flex-col">
               <Outlet />
             </div>

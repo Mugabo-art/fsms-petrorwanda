@@ -7,6 +7,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 5000, // Production-ready timeout
 });
 
 // Add interceptors for error handling and logging (matching course requirements for robust code)

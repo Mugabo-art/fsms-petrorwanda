@@ -11,14 +11,14 @@ version: "3.9"
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
-  fsms:
-    # Build from the local Dockerfile
+  backend:
+    # Build from the backend directory
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
 
     # Container name for easy reference in Docker CLI
-    container_name: petrorwanda-fsms
+    container_name: petrorwanda-backend
 
     # Map host port 8080 to container port 8080
     ports:
@@ -42,6 +42,17 @@ services:
         limits:
           memory: 512M
           cpus: "0.5"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: petrorwanda-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 # Named volume for persistent database storage
 volumes:

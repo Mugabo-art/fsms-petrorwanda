@@ -1,5 +1,5 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Fuel, Receipt, Building2, FileBarChart, Flame } from "lucide-react";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { LayoutDashboard, Fuel, Receipt, Building2, FileBarChart, Flame, LogOut, User as UserIcon, Settings } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -13,19 +13,42 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/lib/auth";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 
-const items = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Fuel Stock", url: "/fuel-stock", icon: Fuel },
-  { title: "Sales & Transactions", url: "/sales", icon: Receipt },
-  { title: "Station Management", url: "/stations", icon: Building2 },
-  { title: "Reports", url: "/reports", icon: FileBarChart },
+const allItems = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, roles: ["MANAGER", "EMPLOYEE"] },
+  { title: "Fuel Stock", url: "/fuel-stock", icon: Fuel, roles: ["MANAGER", "EMPLOYEE"] },
+  { title: "Sales & Transactions", url: "/sales", icon: Receipt, roles: ["MANAGER", "EMPLOYEE"] },
+  { title: "Station Management", url: "/stations", icon: Building2, roles: ["MANAGER"] },
+  { title: "Reports", url: "/reports", icon: FileBarChart, roles: ["MANAGER"] },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const filteredItems = allItems.filter(item => 
+    user?.role && item.roles.includes(user.role)
+  );
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Logged out successfully");
+    navigate({ to: "/" });
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -47,7 +70,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Operations</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => {
+              {filteredItems.map((item) => {
                 const active = pathname === item.url || (item.url !== "/dashboard" && pathname.startsWith(item.url));
                 return (
                   <SidebarMenuItem key={item.url}>
@@ -64,12 +87,46 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border">
-        {!collapsed && (
-          <div className="px-2 py-2 text-[10px] text-muted-foreground">
-            v1.0 · Kigali, RW
-          </div>
-        )}
+      <SidebarFooter className="border-t border-sidebar-border p-4">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+              <Avatar className="h-8 w-8 rounded-lg">
+                <AvatarFallback className="rounded-lg bg-primary text-primary-foreground font-bold">
+                  {user?.username?.substring(0, 2).toUpperCase() || "US"}
+                </AvatarFallback>
+              </Avatar>
+              {!collapsed && (
+                <div className="grid flex-1 text-left text-sm leading-tight ml-2">
+                  <span className="truncate font-semibold">{user?.username || "User"}</span>
+                  <span className="truncate text-xs text-muted-foreground uppercase">{user?.role || "Role"}</span>
+                </div>
+              )}
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" side="right" sideOffset={8}>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{user?.username}</p>
+                <p className="text-xs leading-none text-muted-foreground lowercase">{user?.role}@petrorwanda.rw</p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>
+              <UserIcon className="mr-2 h-4 w-4" />
+              <span>Profile</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Settings</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive focus:bg-destructive focus:text-destructive-foreground" onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Log out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarFooter>
     </Sidebar>
   );

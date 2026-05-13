@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StationsRouteImport } from './routes/stations'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as FuelStockRouteImport } from './routes/fuel-stock'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
@@ -29,6 +30,11 @@ const SalesRoute = SalesRouteImport.update({
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FuelStockRoute = FuelStockRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/fuel-stock': typeof FuelStockRoute
+  '/login': typeof LoginRoute
   '/reports': typeof ReportsRoute
   '/sales': typeof SalesRoute
   '/stations': typeof StationsRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/fuel-stock': typeof FuelStockRoute
+  '/login': typeof LoginRoute
   '/reports': typeof ReportsRoute
   '/sales': typeof SalesRoute
   '/stations': typeof StationsRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/fuel-stock': typeof FuelStockRoute
+  '/login': typeof LoginRoute
   '/reports': typeof ReportsRoute
   '/sales': typeof SalesRoute
   '/stations': typeof StationsRoute
@@ -78,16 +87,25 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/fuel-stock'
+    | '/login'
     | '/reports'
     | '/sales'
     | '/stations'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/fuel-stock' | '/reports' | '/sales' | '/stations'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/fuel-stock'
+    | '/login'
+    | '/reports'
+    | '/sales'
+    | '/stations'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/fuel-stock'
+    | '/login'
     | '/reports'
     | '/sales'
     | '/stations'
@@ -97,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   FuelStockRoute: typeof FuelStockRoute
+  LoginRoute: typeof LoginRoute
   ReportsRoute: typeof ReportsRoute
   SalesRoute: typeof SalesRoute
   StationsRoute: typeof StationsRoute
@@ -123,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fuel-stock': {
@@ -153,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   FuelStockRoute: FuelStockRoute,
+  LoginRoute: LoginRoute,
   ReportsRoute: ReportsRoute,
   SalesRoute: SalesRoute,
   StationsRoute: StationsRoute,
