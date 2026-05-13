@@ -8,7 +8,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * FsmsApplication — Main entry point for the modernized PetroRwanda FSMS.
- * This class initializes the Spring Boot context and starts the embedded Tomcat server.
+ * This class initializes the Spring Boot context and starts the embedded Tomcat
+ * server.
  */
 @SpringBootApplication
 public class FsmsApplication {
@@ -18,7 +19,8 @@ public class FsmsApplication {
     }
 
     /**
-     * Configure CORS to allow the React frontend (port 5173) to communicate with the API.
+     * Configure CORS to allow the React frontend to communicate with the API.
+     * Supports local dev ports such as 5173 and 4173.
      */
     @Bean
     public WebMvcConfigurer corsConfigurer() {
@@ -26,7 +28,7 @@ public class FsmsApplication {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
-                        .allowedOrigins("http://localhost:5173")
+                        .allowedOriginPatterns("http://localhost:*")
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*");
             }

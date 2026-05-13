@@ -106,11 +106,11 @@ function Dashboard() {
   })).filter(f => f.value > 0);
 
   // Dynamic Alerts
-  const dynamicAlerts = fuels.filter(f => f.stockLiters < f.minimumThresholdLiters).map(f => ({
+  const dynamicAlerts = fuels.filter(f => f.stockLiters <= f.reorderLevel).map(f => ({
     station: "HQ Branch",
     fuel: f.name,
-    level: Math.round((f.stockLiters / f.tankCapacityLiters) * 100),
-    threshold: Math.round((f.minimumThresholdLiters / f.tankCapacityLiters) * 100)
+    level: Math.round(f.stockLiters),
+    threshold: Math.round(f.reorderLevel)
   }));
 
   return (

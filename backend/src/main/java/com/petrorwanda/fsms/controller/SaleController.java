@@ -30,7 +30,8 @@ public class SaleController {
     public ResponseEntity<Boolean> recordSale(@RequestBody Map<String, Object> payload) {
         int fuelId = (int) payload.get("fuelId");
         int employeeId = (int) payload.get("employeeId");
-        double quantity = ((Number) payload.get("quantity")).doubleValue();
+        // Frontend sends 'quantityLiters' — map to local variable
+        double quantity = ((Number) payload.get("quantityLiters")).doubleValue();
         String paymentMethod = (String) payload.get("paymentMethod");
 
         boolean success = saleService.recordSale(fuelId, employeeId, quantity, paymentMethod);

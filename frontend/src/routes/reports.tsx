@@ -11,6 +11,7 @@ import { Calendar as CalendarIcon, Download, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { toast } from "sonner";
+import api from "@/lib/api";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({ meta: [{ title: "Reports — PetroRwanda FSMS" }] }),
@@ -38,6 +39,33 @@ function Reports() {
   const [from, setFrom] = useState<Date | undefined>(new Date(2026, 4, 1));
   const [to, setTo] = useState<Date | undefined>(new Date(2026, 4, 12));
   const [type, setType] = useState("sales");
+
+  const handleCsvExport = async () => {
+    try {
+      const response = await api.get("/reports/sales/csv", {
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "sales_report.csv");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("CSV report downloaded successfully");
+    } catch (error) {
+      console.error("Failed to download CSV:", error);
+      toast.error("Failed to download CSV report");
+    }
+  };
+
+  const handlePdfExport = async () => {
+    // For now, show a message that PDF export is not implemented
+    toast.info("PDF export coming soon");
+  };
 
   return (
     <>
@@ -76,10 +104,10 @@ function Reports() {
                   <SelectItem value="performance">Station Performance</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => toast.success("CSV exported")}>
+              <Button variant="outline" onClick={handleCsvExport}>
                 <Download className="mr-2 h-4 w-4" /> CSV
               </Button>
-              <Button className="gradient-accent text-accent-foreground hover:opacity-90" onClick={() => toast.success("PDF exported")}>
+              <Button className="gradient-accent text-accent-foreground hover:opacity-90" onClick={handlePdfExport}>
                 <FileText className="mr-2 h-4 w-4" /> PDF
               </Button>
             </div>
